@@ -381,6 +381,7 @@ export default function CalendarView({
 
               const act = ev.data;
               const fund = getFundMeta((act.funds || [])[0], settings);
+              const dayStat = act.dateStats?.[selectedDate];
               return (
                 <button
                   key={`detail-act-${idx}`}
@@ -403,8 +404,15 @@ export default function CalendarView({
                     )}
                   </div>
                   <p className="text-sm font-bold text-slate-900">{act.title}</p>
+                  {dayStat && (Number(dayStat.attendees) > 0 || Number(dayStat.volunteers) > 0 || dayStat.note) && (
+                    <p className="text-xs font-semibold text-brand-700 mt-0.5">
+                      當日 ({selectedDate.slice(5)})：出席 {Number(dayStat.attendees) || 0} 人
+                      {Number(dayStat.volunteers) > 0 ? `・義工 ${dayStat.volunteers} 人次` : ''}
+                      {dayStat.note ? `（${dayStat.note}）` : ''}
+                    </p>
+                  )}
                   <p className="text-xs text-slate-500 mt-0.5">
-                    節數：{act.sessions} ｜ 出席：{act.attendees}人（{act.attendanceCount}人次）
+                    總計：{act.sessions} 節 ｜ 出席：{act.attendees}人（{act.attendanceCount}人次）
                     {act.notes ? ` ｜ ${act.notes}` : ''}
                   </p>
                 </button>

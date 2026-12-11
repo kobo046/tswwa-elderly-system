@@ -100,6 +100,7 @@ export default function ActivityModal({
         ...initialData,
         endDate: initialData.endDate || initialData.date || today,
         specificDates: Array.isArray(initialData.specificDates) ? initialData.specificDates : [],
+        dateStats: initialData.dateStats && typeof initialData.dateStats === 'object' ? initialData.dateStats : {},
         completionMonth:
           initialData.completionMonth ||
           (initialData.endDate || initialData.date || today).slice(0, 7),
@@ -112,6 +113,7 @@ export default function ActivityModal({
       date: today,
       endDate: today,
       specificDates: [],
+      dateStats: {},
       startTime: '10:00',
       endTime: '11:30',
       targets: [],
@@ -150,6 +152,44 @@ export default function ActivityModal({
       return {
         ...prev,
         [field]: exists ? current.filter((x) => x !== key) : [...current, key],
+      };
+    });
+  };
+
+  const updateDateStat = (dateStr, field, value) => {
+    setForm((prev) => {
+      const nextDateStats = {
+        ...(prev.dateStats || {}),
+        [dateStr]: {
+          attendees: 0,
+          volunteers: 0,
+          note: '',
+          ...(prev.dateStats?.[dateStr] || {}),
+          [field]: value,
+        },
+      };
+
+      const dates = prev.specificDates || [];
+      let totalAttendanceCount = 0;
+      let maxDayAttendees = 0;
+      let totalVolunteerCount = 0;
+
+      dates.forEach((d) => {
+        const entry = nextDateStats[d];
+        const a = Number(entry?.attendees) || 0;
+        const v = Number(entry?.volunteers) || 0;
+        totalAttendanceCount += a;
+        if (a > maxDayAttendees) maxDayAttendees = a;
+        totalVolunteerCount += v;
+      });
+
+      return {
+        ...prev,
+        dateStats: nextDateStats,
+        sessions: dates.length || prev.sessions,
+        attendanceCount: totalAttendanceCount,
+        attendees: maxDayAttendees,
+        volunteersCount: totalVolunteerCount,
       };
     });
   };
@@ -321,9 +361,15 @@ export default function ActivityModal({
                       if (!extraDateInput) return;
                       setForm((prev) => {
                         const next = [...new Set([...(prev.specificDates || []), extraDateInput])].sort();
+                        const nextStats = { ...(prev.dateStats || {}) };
+                        if (!nextStats[extraDateInput]) {
+                          nextStats[extraDateInput] = { attendees: 0, volunteers: 0, note: '' };
+                        }
                         return {
                           ...prev,
                           specificDates: next,
+                          dateStats: nextStats,
+                          sessions: next.length,
                           date: next[0],
                           endDate: next[next.length - 1],
                           completionMonth: next[next.length - 1].slice(0, 7),
@@ -346,10 +392,30 @@ export default function ActivityModal({
                       <button
                         type="button"
                         onClick={() =>
-                          setForm((prev) => ({
-                            ...prev,
-                            specificDates: (prev.specificDates || []).filter((x) => x !== ds),
-                          }))
+                          setForm((prev) => {
+                            const nextDates = (prev.specificDates || []).filter((x) => x !== ds);
+                            const nextStats = { ...(prev.dateStats || {}) };
+                            delete nextStats[ds];
+                            let totalAtt = 0;
+                            let maxAtt = 0;
+                            let totalVol = 0;
+                            nextDates.forEach((d) => {
+                              const a = Number(nextStats[d]?.attendees) || 0;
+                              const v = Number(nextStats[d]?.volunteers) || 0;
+                              totalAtt += a;
+                              if (a > maxAtt) maxAtt = a;
+                              totalVol += v;
+                            });
+                            return {
+                              ...prev,
+                              specificDates: nextDates,
+                              dateStats: nextStats,
+                              sessions: nextDates.length || 1,
+                              ...(Object.keys(nextStats).length > 0
+                                ? { attendanceCount: totalAtt, attendees: maxAtt, volunteersCount: totalVol }
+                                : {}),
+                            };
+                          })
                         }
                         className="text-brand-500 hover:text-rose-600"
                       >
@@ -619,7 +685,68 @@ export default function ActivityModal({
             </div>
           </div>
 
-          {/* 6. 統計數字 (AO–AS) */}
+          {/* 6. 分日點名／報數（多日活動自動出現） */}
+          {dateMode === 'specific' && (form.specificDates || []).length > 1 && (
+            <div className="bg-brand-50/60 border border-brand-200 rounded-2xl p-3.5 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-1">
+                <span className="text-xs font-bold text-brand-800">
+                  各日期分日報數（填寫後自動加總至下方總節數與總人次）
+                </span>
+                <span className="text-[11px] text-brand-700 font-semibold">
+                  共 {form.specificDates.length} 日
+                </span>
+              </div>
+              <div className="space-y-1.5">
+                {form.specificDates.map((ds, idx) => {
+                  const st = form.dateStats?.[ds] || { attendees: '', volunteers: '', note: '' };
+                  return (
+                    <div
+                      key={`stat-${ds}`}
+                      className="grid grid-cols-12 gap-2 items-center bg-white rounded-xl p-2 border border-brand-100"
+                    >
+                      <div className="col-span-4 sm:col-span-3 text-xs font-bold text-slate-700">
+                        第{idx + 1}日・{ds.slice(5)}
+                      </div>
+                      <div className="col-span-4 sm:col-span-3">
+                        <input
+                          type="number"
+                          min="0"
+                          placeholder="出席人數"
+                          value={st.attendees ?? ''}
+                          onChange={(e) => updateDateStat(ds, 'attendees', e.target.value)}
+                          className="w-full px-2 py-1 text-xs rounded-lg border border-slate-200 focus:border-brand-600 outline-none text-center font-semibold"
+                        />
+                      </div>
+                      <div className="col-span-4 sm:col-span-3">
+                        <input
+                          type="number"
+                          min="0"
+                          placeholder="義工人次"
+                          value={st.volunteers ?? ''}
+                          onChange={(e) => updateDateStat(ds, 'volunteers', e.target.value)}
+                          className="w-full px-2 py-1 text-xs rounded-lg border border-slate-200 focus:border-brand-600 outline-none text-center"
+                        />
+                      </div>
+                      <div className="col-span-12 sm:col-span-3">
+                        <input
+                          type="text"
+                          placeholder="當日備註(選填)"
+                          value={st.note ?? ''}
+                          onChange={(e) => updateDateStat(ds, 'note', e.target.value)}
+                          className="w-full px-2 py-1 text-xs rounded-lg border border-slate-200 focus:border-brand-600 outline-none"
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+              <p className="text-[11px] text-slate-500">
+                提示：「出席總人數」會自動帶入單日最高人數，如兩日為不同參加者，可於下方手動修改總人數。
+              </p>
+            </div>
+          )}
+
+          {/* 7. 統計數字 (AO–AS) */}
           <div>
             <label className="block text-xs font-bold text-slate-800 mb-2">
               出席及義工統計數字 (AO–AS 欄)
