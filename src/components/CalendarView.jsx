@@ -50,10 +50,17 @@ export default function CalendarView({
   onQuickAddActivity,
   onQuickAddLeave,
 }) {
+  const todayStr = toDateStr(new Date());
   const [mode, setMode] = useState('month'); // 'month' | 'week'
-  const [selectedDate, setSelectedDate] = useState(() => `${selectedMonth}-06`);
+  const [selectedDate, setSelectedDate] = useState(() => todayStr);
   const [staffFilter, setStaffFilter] = useState('ALL');
   const [typeFilter, setTypeFilter] = useState('ALL'); // ALL | ACTIVITY | LEAVE
+
+  const jumpToToday = () => {
+    const nowStr = toDateStr(new Date());
+    setSelectedDate(nowStr);
+    onChangeMonth(nowStr.slice(0, 7));
+  };
 
   const [year, monthNum] = selectedMonth.split('-').map(Number);
   const monthIdx = monthNum - 1;
@@ -156,6 +163,13 @@ export default function CalendarView({
             >
               <ChevronRight className="w-4 h-4 text-slate-600" />
             </button>
+            <button
+              type="button"
+              onClick={jumpToToday}
+              className="ml-1 px-2.5 py-1 rounded-xl border border-brand-200 bg-brand-50 hover:bg-brand-100 text-brand-700 text-xs font-bold transition"
+            >
+              今日
+            </button>
           </div>
 
           <div className="flex items-center gap-1.5">
@@ -233,6 +247,7 @@ export default function CalendarView({
           {days.map(({ date, dateStr, inMonth }) => {
             const list = eventsByDate[dateStr] || [];
             const isSelected = dateStr === selectedDate;
+            const isToday = dateStr === todayStr;
             return (
               <button
                 key={dateStr}
@@ -241,18 +256,31 @@ export default function CalendarView({
                 className={`min-h-[68px] sm:min-h-[82px] lg:min-h-[104px] p-1 lg:p-1.5 rounded-xl border text-left flex flex-col transition ${
                   isSelected
                     ? 'border-brand-600 bg-brand-50/70 ring-1 ring-brand-500'
+                    : isToday
+                    ? 'border-rose-400 bg-rose-50/50 ring-1 ring-rose-300'
                     : inMonth
                     ? 'border-slate-100 bg-white hover:bg-slate-50'
                     : 'border-transparent bg-slate-50/60 opacity-45'
                 }`}
               >
-                <span
-                  className={`text-[11px] font-bold mb-1 ${
-                    isSelected ? 'text-brand-700' : 'text-slate-700'
-                  }`}
-                >
-                  {date.getDate()}
-                </span>
+                <div className="flex items-center justify-between w-full mb-1">
+                  <span
+                    className={`text-[11px] font-bold ${
+                      isToday
+                        ? 'inline-flex items-center justify-center w-5 h-5 rounded-full bg-rose-500 text-white'
+                        : isSelected
+                        ? 'text-brand-700'
+                        : 'text-slate-700'
+                    }`}
+                  >
+                    {date.getDate()}
+                  </span>
+                  {isToday && (
+                    <span className="px-1.5 py-0.5 rounded-md bg-rose-100 text-rose-700 text-[9px] font-extrabold leading-none">
+                      今日
+                    </span>
+                  )}
+                </div>
 
                 <div className="space-y-0.5 w-full overflow-hidden">
                   {list.slice(0, 3).map((ev, i) => {
@@ -292,8 +320,14 @@ export default function CalendarView({
       {/* 右側：選定日期詳細日程（電腦版固定在右側佔 4 欄，手機版在下方） */}
       <div className="lg:col-span-4 lg:sticky lg:top-6 bg-white rounded-3xl shadow-card border border-slate-100 p-4 lg:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <h3 className="text-sm font-bold text-slate-900">
-            {selectedDate} 當日日程（{selectedDayEvents.length} 項）
+          <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+            <span>{selectedDate}</span>
+            {selectedDate === todayStr && (
+              <span className="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[11px] font-bold">
+                今日
+              </span>
+            )}
+            <span>當日日程（{selectedDayEvents.length} 項）</span>
           </h3>
           <div className="flex gap-1.5">
             <button

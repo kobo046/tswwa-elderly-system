@@ -23,6 +23,11 @@ import { SAMPLE_ACTIVITIES, SAMPLE_LEAVES } from './data/sampleData.js';
 import { downloadMasterExcel } from './services/excelExporter.js';
 import { importMasterExcelFile } from './services/excelImporter.js';
 
+function getCurrentMonthStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
 export default function App() {
   const [settings, setSettings] = useState(() => loadLocalSettings());
   const [activities, setActivities] = useState(() => loadLocalData().activities);
@@ -33,7 +38,7 @@ export default function App() {
   });
   const [pinError, setPinError] = useState('');
   const [activeTab, setActiveTab] = useState('calendar');
-  const [selectedMonth, setSelectedMonth] = useState('2026-10');
+  const [selectedMonth, setSelectedMonth] = useState(() => getCurrentMonthStr());
 
   // Modals
   const [showSettings, setShowSettings] = useState(false);
