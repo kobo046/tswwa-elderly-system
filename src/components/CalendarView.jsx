@@ -291,7 +291,7 @@ export default function CalendarView({
                           key={`l-${i}`}
                           className={`text-[10px] leading-tight px-1 py-0.5 rounded truncate font-semibold ${meta.badgeClass}`}
                         >
-                          {ev.data.staff} {ev.data.leaveType}
+                          {ev.data.staff} {meta.shortLabel || ev.data.leaveType}
                         </div>
                       );
                     }

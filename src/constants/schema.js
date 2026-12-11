@@ -60,12 +60,13 @@ export const ACTIVITY_STATUSES = [
 ];
 
 export const LEAVE_TYPES = [
-  { key: 'AL', label: '年假 (AL)', badgeClass: 'bg-purple-100 text-purple-800 border-purple-200', dotColor: '#9333ea' },
-  { key: 'SL', label: '病假 (SL)', badgeClass: 'bg-rose-100 text-rose-800 border-rose-200', dotColor: '#e11d48' },
-  { key: 'CL', label: '補假 (CL)', badgeClass: 'bg-violet-100 text-violet-800 border-violet-200', dotColor: '#7c3aed' },
-  { key: 'OUT', label: '外勤 / 家訪外出', badgeClass: 'bg-cyan-100 text-cyan-800 border-cyan-200', dotColor: '#0891b2' },
-  { key: 'MEETING', label: '會議 / 培訓', badgeClass: 'bg-slate-200 text-slate-800 border-slate-300', dotColor: '#475569' },
-  { key: 'OTHER', label: '其他日程', badgeClass: 'bg-gray-100 text-gray-700 border-gray-200', dotColor: '#6b7280' },
+  { key: 'OFF', shortLabel: '例假', label: '例假', badgeClass: 'bg-teal-100 text-teal-800 border-teal-200', dotColor: '#0d9488' },
+  { key: 'AL', shortLabel: 'AL', label: '年假 (AL)', badgeClass: 'bg-purple-100 text-purple-800 border-purple-200', dotColor: '#9333ea' },
+  { key: 'SL', shortLabel: 'SL', label: '病假 (SL)', badgeClass: 'bg-rose-100 text-rose-800 border-rose-200', dotColor: '#e11d48' },
+  { key: 'CL', shortLabel: 'CL', label: '補假 (CL)', badgeClass: 'bg-violet-100 text-violet-800 border-violet-200', dotColor: '#7c3aed' },
+  { key: 'OUT', shortLabel: '外勤', label: '外勤 / 家訪外出', badgeClass: 'bg-cyan-100 text-cyan-800 border-cyan-200', dotColor: '#0891b2' },
+  { key: 'MEETING', shortLabel: '會議', label: '會議 / 培訓', badgeClass: 'bg-slate-200 text-slate-800 border-slate-300', dotColor: '#475569' },
+  { key: 'OTHER', shortLabel: '其他', label: '其他日程', badgeClass: 'bg-gray-100 text-gray-700 border-gray-200', dotColor: '#6b7280' },
 ];
 
 export const LEAVE_PERIODS = ['全日', '上午 (AM)', '下午 (PM)'];
