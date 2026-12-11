@@ -122,7 +122,7 @@ export default function App() {
       setSessionUnlocked(true);
       setIsUnlocked(true);
     } else {
-      setPinError('團隊存取碼不正確（預設為 1234，可於「總表設定」修改）');
+      setPinError('團隊存取碼不正確，請重試');
     }
   };
 

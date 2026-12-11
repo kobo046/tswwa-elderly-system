@@ -30,7 +30,7 @@ export default function LockScreen({ onUnlock, errorMessage }) {
           inputMode="numeric"
           value={pin}
           onChange={(e) => setPin(e.target.value)}
-          placeholder="請輸入團隊存取碼 (預設：1234)"
+          placeholder="請輸入團隊存取碼 (Team PIN)"
           className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-brand-600 focus:ring-2 focus:ring-brand-100 outline-none text-center text-base tracking-widest transition"
           autoFocus
         />
