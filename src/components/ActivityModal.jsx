@@ -99,6 +99,7 @@ export default function ActivityModal({
       return {
         ...initialData,
         endDate: initialData.endDate || initialData.date || today,
+        specificDates: Array.isArray(initialData.specificDates) ? initialData.specificDates : [],
         completionMonth:
           initialData.completionMonth ||
           (initialData.endDate || initialData.date || today).slice(0, 7),
@@ -110,6 +111,7 @@ export default function ActivityModal({
       title: '',
       date: today,
       endDate: today,
+      specificDates: [],
       startTime: '10:00',
       endTime: '11:30',
       targets: [],
@@ -127,6 +129,12 @@ export default function ActivityModal({
       notes: '',
     };
   });
+  const [dateMode, setDateMode] = useState(() =>
+    Array.isArray(initialData?.specificDates) && initialData.specificDates.length > 0
+      ? 'specific'
+      : 'range'
+  );
+  const [extraDateInput, setExtraDateInput] = useState(today);
 
   // 當結束日期改變且尚未手動跳離時，同步更新完結月份
   useEffect(() => {
@@ -160,13 +168,27 @@ export default function ActivityModal({
       alert('請選擇負責同工');
       return;
     }
-    const finalEndDate = form.endDate && form.endDate >= form.date ? form.endDate : form.date;
+    let finalDate = form.date;
+    let finalEndDate = form.endDate && form.endDate >= form.date ? form.endDate : form.date;
+    let finalSpecificDates = [];
+
+    if (dateMode === 'specific') {
+      const sortedDates = [...new Set(form.specificDates || [])].filter(Boolean).sort();
+      if (sortedDates.length > 0) {
+        finalSpecificDates = sortedDates;
+        finalDate = sortedDates[0];
+        finalEndDate = sortedDates[sortedDates.length - 1];
+      }
+    }
+
     onSave({
       ...form,
       id: form.id || `act-${Date.now()}`,
       title: form.title.trim(),
       staff: form.staff.trim(),
+      date: finalDate,
       endDate: finalEndDate,
+      specificDates: finalSpecificDates,
       completionMonth: form.completionMonth || finalEndDate.slice(0, 7),
       sessions: Number(form.sessions) || 0,
       attendees: Number(form.attendees) || 0,
@@ -238,11 +260,41 @@ export default function ActivityModal({
           </div>
 
           <div className="bg-slate-50 rounded-2xl p-3.5 border border-slate-100 space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700">
-                <Calendar className="w-3.5 h-3.5 text-brand-600" />
-                日曆排程設定
-              </span>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700">
+                  <Calendar className="w-3.5 h-3.5 text-brand-600" />
+                  日曆排程設定
+                </span>
+                <div className="inline-flex rounded-lg bg-slate-200/80 p-0.5 text-[11px] font-semibold">
+                  <button
+                    type="button"
+                    onClick={() => setDateMode('range')}
+                    className={`px-2 py-0.5 rounded-md transition ${
+                      dateMode === 'range' ? 'bg-white text-brand-700 shadow-2xs' : 'text-slate-600'
+                    }`}
+                  >
+                    單日 / 連續區間
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDateMode('specific');
+                      if (!form.specificDates || form.specificDates.length === 0) {
+                        setForm((prev) => ({
+                          ...prev,
+                          specificDates: prev.date ? [prev.date] : [today],
+                        }));
+                      }
+                    }}
+                    className={`px-2 py-0.5 rounded-md transition ${
+                      dateMode === 'specific' ? 'bg-white text-brand-700 shadow-2xs' : 'text-slate-600'
+                    }`}
+                  >
+                    指定多個日期
+                  </button>
+                </div>
+              </div>
               <label className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 cursor-pointer">
                 <input
                   type="checkbox"
@@ -254,52 +306,130 @@ export default function ActivityModal({
               </label>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-500 mb-1">開始日期</label>
-                <input
-                  type="date"
-                  value={form.date}
-                  onChange={(e) => {
-                    const nextDate = e.target.value;
-                    setForm((prev) => ({
-                      ...prev,
-                      date: nextDate,
-                      endDate: prev.endDate < nextDate ? nextDate : prev.endDate,
-                    }));
-                  }}
-                  className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-white outline-none focus:border-brand-600"
-                />
+            {dateMode === 'specific' ? (
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    type="date"
+                    value={extraDateInput}
+                    onChange={(e) => setExtraDateInput(e.target.value)}
+                    className="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-white outline-none focus:border-brand-600"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!extraDateInput) return;
+                      setForm((prev) => {
+                        const next = [...new Set([...(prev.specificDates || []), extraDateInput])].sort();
+                        return {
+                          ...prev,
+                          specificDates: next,
+                          date: next[0],
+                          endDate: next[next.length - 1],
+                          completionMonth: next[next.length - 1].slice(0, 7),
+                        };
+                      });
+                    }}
+                    className="px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold inline-flex items-center gap-1"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    加入此上課／活動日
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {(form.specificDates || []).map((ds) => (
+                    <span
+                      key={ds}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-brand-50 border border-brand-200 text-brand-800 text-xs font-semibold"
+                    >
+                      {ds}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setForm((prev) => ({
+                            ...prev,
+                            specificDates: (prev.specificDates || []).filter((x) => x !== ds),
+                          }))
+                        }
+                        className="text-brand-500 hover:text-rose-600"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </span>
+                  ))}
+                  {(!form.specificDates || form.specificDates.length === 0) && (
+                    <span className="text-[11px] text-slate-400">請選擇並加入上課／活動日期（日曆只會在這些日期顯示）</span>
+                  )}
+                </div>
+                <div className="grid grid-cols-2 gap-2.5 pt-1">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-500 mb-1">開始時間</label>
+                    <input
+                      type="time"
+                      value={form.startTime}
+                      onChange={(e) => setForm({ ...form, startTime: e.target.value })}
+                      className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-white outline-none focus:border-brand-600"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-500 mb-1">結束時間</label>
+                    <input
+                      type="time"
+                      value={form.endTime}
+                      onChange={(e) => setForm({ ...form, endTime: e.target.value })}
+                      className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-white outline-none focus:border-brand-600"
+                    />
+                  </div>
+                </div>
               </div>
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-500 mb-1">結束日期</label>
-                <input
-                  type="date"
-                  value={form.endDate}
-                  min={form.date}
-                  onChange={(e) => setForm({ ...form, endDate: e.target.value })}
-                  className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-white outline-none focus:border-brand-600"
-                />
+            ) : (
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-500 mb-1">開始日期</label>
+                  <input
+                    type="date"
+                    value={form.date}
+                    onChange={(e) => {
+                      const nextDate = e.target.value;
+                      setForm((prev) => ({
+                        ...prev,
+                        date: nextDate,
+                        endDate: prev.endDate < nextDate ? nextDate : prev.endDate,
+                      }));
+                    }}
+                    className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-white outline-none focus:border-brand-600"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-500 mb-1">結束日期</label>
+                  <input
+                    type="date"
+                    value={form.endDate}
+                    min={form.date}
+                    onChange={(e) => setForm({ ...form, endDate: e.target.value })}
+                    className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-white outline-none focus:border-brand-600"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-500 mb-1">開始時間</label>
+                  <input
+                    type="time"
+                    value={form.startTime}
+                    onChange={(e) => setForm({ ...form, startTime: e.target.value })}
+                    className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-white outline-none focus:border-brand-600"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-500 mb-1">結束時間</label>
+                  <input
+                    type="time"
+                    value={form.endTime}
+                    onChange={(e) => setForm({ ...form, endTime: e.target.value })}
+                    className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-white outline-none focus:border-brand-600"
+                  />
+                </div>
               </div>
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-500 mb-1">開始時間</label>
-                <input
-                  type="time"
-                  value={form.startTime}
-                  onChange={(e) => setForm({ ...form, startTime: e.target.value })}
-                  className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-white outline-none focus:border-brand-600"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-500 mb-1">結束時間</label>
-                <input
-                  type="time"
-                  value={form.endTime}
-                  onChange={(e) => setForm({ ...form, endTime: e.target.value })}
-                  className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-white outline-none focus:border-brand-600"
-                />
-              </div>
-            </div>
+            )}
           </div>
 
           {/* 2. 基金選擇（連動色系提示） */}

@@ -77,6 +77,17 @@ export default function CalendarView({
       activities.forEach((act) => {
         if (act.showOnCalendar === false) return;
         if (staffFilter !== 'ALL' && act.staff !== staffFilter) return;
+
+        // 若有指定不連續日期（例如 10/10、17/10、24/10、31/10），只顯示於該些日期
+        if (Array.isArray(act.specificDates) && act.specificDates.length > 0) {
+          act.specificDates.forEach((ds) => {
+            if (visibleDateSet.has(ds)) {
+              addToDay(ds, { kind: 'activity', data: act });
+            }
+          });
+          return;
+        }
+
         const start = act.date;
         const end = act.endDate || act.date;
         if (!start) return;

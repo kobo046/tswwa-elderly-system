@@ -31,10 +31,18 @@ function extractReportMonth(ws) {
   return new Date().toISOString().slice(0, 7);
 }
 
+function getLastDayOfMonth(monthStr) {
+  const [y, m] = monthStr.split('-').map(Number);
+  const lastDay = new Date(y, m, 0).getDate();
+  return `${y}-${String(m).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
+}
+
 function extractDateAndTimeFromTitle(title, fallbackMonth) {
-  const [fbYear, fbMonth] = fallbackMonth.split('-');
-  let date = `${fbYear}-${fbMonth}-01`;
+  const [fbYear] = fallbackMonth.split('-');
+  // 預設無指定日期的月度匯總（如「接送（10月2026年）」）只顯示在該月最後一日
+  let date = getLastDayOfMonth(fallbackMonth);
   let endDate = date;
+  let specificDates = [];
   let startTime = '';
   let endTime = '';
 
@@ -48,14 +56,17 @@ function extractDateAndTimeFromTitle(title, fallbackMonth) {
   // 2. 嘗試擷取中文日期例如 9月16日 或 8月15日(六)和8月22日
   const cnMatches = [...title.matchAll(/(\d{1,2})月(\d{1,2})日/g)];
   if (cnMatches.length > 0) {
-    const first = cnMatches[0];
-    const last = cnMatches[cnMatches.length - 1];
-    date = `${fbYear}-${String(parseInt(first[1], 10)).padStart(2, '0')}-${String(parseInt(first[2], 10)).padStart(2, '0')}`;
-    endDate = `${fbYear}-${String(parseInt(last[1], 10)).padStart(2, '0')}-${String(parseInt(last[2], 10)).padStart(2, '0')}`;
-    return { date, endDate, startTime, endTime };
+    const parsed = cnMatches.map(
+      (m) => `${fbYear}-${String(parseInt(m[1], 10)).padStart(2, '0')}-${String(parseInt(m[2], 10)).padStart(2, '0')}`
+    );
+    const unique = [...new Set(parsed)].sort();
+    date = unique[0];
+    endDate = unique[unique.length - 1];
+    if (unique.length > 1) specificDates = unique;
+    return { date, endDate, specificDates, startTime, endTime };
   }
 
-  // 3. 嘗試擷取斜線日期例如 19/9/26、7/10/2026、10/10、14/9
+  // 3. 嘗試擷取斜線日期例如 10/10、17/10、24/10、31/10 或 19/9/26
   const slashMatches = [...title.matchAll(/(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/g)];
   if (slashMatches.length > 0) {
     const parseSlash = (match) => {
@@ -67,12 +78,14 @@ function extractDateAndTimeFromTitle(title, fallbackMonth) {
       }
       return `${y}-${mo}-${d}`;
     };
-    date = parseSlash(slashMatches[0]);
-    endDate = parseSlash(slashMatches[slashMatches.length - 1]);
-    return { date, endDate, startTime, endTime };
+    const unique = [...new Set(slashMatches.map(parseSlash))].sort();
+    date = unique[0];
+    endDate = unique[unique.length - 1];
+    if (unique.length > 1) specificDates = unique;
+    return { date, endDate, specificDates, startTime, endTime };
   }
 
-  return { date, endDate, startTime, endTime };
+  return { date, endDate, specificDates, startTime, endTime };
 }
 
 /**
@@ -111,7 +124,7 @@ export async function importMasterExcelBuffer(buffer) {
     const fmtObj = ACTIVITY_FORMATS.find((fmt) => isChecked(ws.getCell(`${fmt.col}${r}`).value));
     const stObj = ACTIVITY_STATUSES.find((st) => isChecked(ws.getCell(`${st.col}${r}`).value));
 
-    const { date, endDate, startTime, endTime } = extractDateAndTimeFromTitle(title, reportMonth);
+    const { date, endDate, specificDates, startTime, endTime } = extractDateAndTimeFromTitle(title, reportMonth);
 
     imported.push({
       id: `imp-${reportMonth}-${r}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -119,6 +132,7 @@ export async function importMasterExcelBuffer(buffer) {
       title,
       date,
       endDate,
+      specificDates,
       startTime,
       endTime,
       targets,
