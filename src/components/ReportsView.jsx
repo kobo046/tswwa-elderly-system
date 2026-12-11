@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { FileSpreadsheet, Upload, AlertCircle, CheckCircle2, Users, Layers, HeartHandshake } from 'lucide-react';
 import { getAllFunds } from '../constants/schema.js';
-import { downloadMasterExcel } from '../services/excelExporter.js';
+import { downloadMasterExcel, expandActivitiesForExport } from '../services/excelExporter.js';
 
 export default function ReportsView({
   activities,
@@ -32,8 +32,13 @@ export default function ReportsView({
     }).length;
   }, [activities, selectedMonth]);
 
+  const previewRows = useMemo(
+    () => expandActivitiesForExport(reportActivities),
+    [reportActivities]
+  );
+
   const stats = useMemo(() => {
-    return reportActivities.reduce(
+    return previewRows.reduce(
       (acc, act) => {
         acc.count += 1;
         acc.sessions += Number(act.sessions) || 0;
@@ -52,7 +57,7 @@ export default function ReportsView({
         volunteersCount: 0,
       }
     );
-  }, [reportActivities]);
+  }, [previewRows]);
 
   const fundBreakdown = useMemo(() => {
     const map = {};
@@ -290,11 +295,11 @@ export default function ReportsView({
       <div className="hidden lg:block bg-white rounded-3xl shadow-card border border-slate-100 overflow-hidden">
         <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
           <h3 className="text-sm font-bold text-slate-900">
-            本月 Excel 總表匯出預覽（共 {reportActivities.length} 筆將寫入 1ST 工作表第 17 列起）
+            本月 Excel 總表匯出預覽（共 {previewRows.length} 列將寫入 1ST 工作表第 17 列起）
           </h3>
           <span className="text-xs text-slate-400">下載前可直接核對數字</span>
         </div>
-        {reportActivities.length === 0 ? (
+        {previewRows.length === 0 ? (
           <p className="text-xs text-slate-400 py-8 text-center">本月暫無可匯出的已完結記錄</p>
         ) : (
           <div className="overflow-x-auto">
@@ -312,7 +317,7 @@ export default function ReportsView({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {reportActivities.map((act, idx) => (
+                {previewRows.map((act, idx) => (
                   <tr key={act.id} className="hover:bg-slate-50">
                     <td className="py-2 px-3 text-slate-400">{17 + idx}</td>
                     <td className="py-2 px-3 font-bold text-slate-800">{act.staff}</td>

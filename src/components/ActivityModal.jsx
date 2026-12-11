@@ -101,6 +101,7 @@ export default function ActivityModal({
         endDate: initialData.endDate || initialData.date || today,
         specificDates: Array.isArray(initialData.specificDates) ? initialData.specificDates : [],
         dateStats: initialData.dateStats && typeof initialData.dateStats === 'object' ? initialData.dateStats : {},
+        splitRowsOnExport: initialData.splitRowsOnExport ?? false,
         completionMonth:
           initialData.completionMonth ||
           (initialData.endDate || initialData.date || today).slice(0, 7),
@@ -114,6 +115,7 @@ export default function ActivityModal({
       endDate: today,
       specificDates: [],
       dateStats: {},
+      splitRowsOnExport: true,
       startTime: '10:00',
       endTime: '11:30',
       targets: [],
@@ -186,6 +188,7 @@ export default function ActivityModal({
       return {
         ...prev,
         dateStats: nextDateStats,
+        splitRowsOnExport: true,
         sessions: dates.length || prev.sessions,
         attendanceCount: totalAttendanceCount,
         attendees: maxDayAttendees,
@@ -740,8 +743,17 @@ export default function ActivityModal({
                   );
                 })}
               </div>
+              <label className="flex items-center gap-2 pt-1 text-xs font-semibold text-brand-900 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={Boolean(form.splitRowsOnExport)}
+                  onChange={(e) => setForm({ ...form, splitRowsOnExport: e.target.checked })}
+                  className="rounded text-brand-600"
+                />
+                匯出 Excel 總表時，按日期拆成獨立行（例如：12月3日 09:30-12:30 活動名稱）
+              </label>
               <p className="text-[11px] text-slate-500">
-                提示：「出席總人數」會自動帶入單日最高人數，如兩日為不同參加者，可於下方手動修改總人數。
+                提示：勾選後，每一日會獨立佔總表一行（各計 1 節及當日人數）；如屬多堂合併報數的課程（如 4 堂計 1 行），取消勾選即可。
               </p>
             </div>
           )}

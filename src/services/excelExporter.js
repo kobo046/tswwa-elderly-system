@@ -40,6 +40,60 @@ function formatMonthLabel(monthStr) {
   return `${y}年${parseInt(m, 10)}月報表`;
 }
 
+function formatDatePrefix(dateStr, startTime, endTime) {
+  const parts = (dateStr || '').split('-');
+  if (parts.length !== 3) return '';
+  const m = parseInt(parts[1], 10);
+  const d = parseInt(parts[2], 10);
+  const timePart = startTime && endTime ? ` ${startTime}-${endTime}` : startTime ? ` ${startTime}` : '';
+  return `${m}月${d}日${timePart} `;
+}
+
+/**
+ * 將已勾選「按日期拆成獨立行」或已填分日報數的多日活動，展開為逐日獨立列
+ */
+export function expandActivitiesForExport(activities) {
+  const rows = [];
+  for (const act of activities) {
+    const dates = Array.isArray(act.specificDates) ? act.specificDates : [];
+    const hasDateStats =
+      act.dateStats &&
+      typeof act.dateStats === 'object' &&
+      dates.some((d) => act.dateStats[d] && (Number(act.dateStats[d].attendees) > 0 || Number(act.dateStats[d].volunteers) > 0));
+
+    const shouldSplit = dates.length > 1 && (act.splitRowsOnExport === true || (act.splitRowsOnExport !== false && hasDateStats));
+
+    if (shouldSplit) {
+      dates.forEach((ds) => {
+        const dsStat = act.dateStats?.[ds] || {};
+        const dayAtt =
+          dsStat.attendees !== undefined && dsStat.attendees !== ''
+            ? Number(dsStat.attendees) || 0
+            : Number(act.attendees) || 0;
+        const dayVol =
+          dsStat.volunteers !== undefined && dsStat.volunteers !== ''
+            ? Number(dsStat.volunteers) || 0
+            : Number(act.volunteersCount) || 0;
+        const prefix = formatDatePrefix(ds, act.startTime, act.endTime);
+        rows.push({
+          ...act,
+          id: `${act.id}__${ds}`,
+          date: ds,
+          title: `${prefix}${act.title || ''}`,
+          sessions: 1,
+          attendees: dayAtt,
+          attendanceCount: dayAtt,
+          volunteersPlan: Number(act.volunteersPlan) || 0,
+          volunteersCount: dayVol,
+        });
+      });
+    } else {
+      rows.push(act);
+    }
+  }
+  return rows.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+}
+
 /**
  * 建立與天水圍婦聯安老服務總表 100% 格式一致的 ExcelJS Workbook
  * 若使用者有自訂新增「活動對象／活動類別／基金／活動形式」，會自動動態擴展對應合併表頭與欄位
@@ -214,8 +268,8 @@ export async function buildMasterWorkbook(
   // 自動篩選（預設 D16:AK16）
   ws.autoFilter = `D16:${colToLetter(fmtStart + 1)}16`;
 
-  // 5. 寫入活動資料列（Row 17 起）
-  const sorted = [...activities].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+  // 5. 寫入活動資料列（Row 17 起，支援多日活動按日期拆成獨立行）
+  const sorted = expandActivitiesForExport(activities);
 
   sorted.forEach((act, idx) => {
     const rowNum = 17 + idx;
